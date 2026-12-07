@@ -1,4 +1,4 @@
-const { isAuthUrl, isAvdUrl, isSafeExternalUrl, isLikelyAuthPopup, classifyWindowOpen } = require('../../app/mainAppWindow/helpers');
+const { isAuthUrl, isAvdUrl, isSessionPopupUrl, isSafeExternalUrl, isLikelyAuthPopup, classifyWindowOpen } = require('../../app/mainAppWindow/helpers');
 
 describe('isAuthUrl', () => {
   it('detects login.microsoftonline.com', () => {
@@ -167,5 +167,43 @@ describe('classifyWindowOpen', () => {
   it('denies malformed URLs without throwing', () => {
     expect(() => classifyWindowOpen('not-a-url', undefined, 'foreground-tab')).not.toThrow();
     expect(classifyWindowOpen('not-a-url', undefined, 'foreground-tab')).toBe('deny');
+  });
+});
+
+describe('isSessionPopupUrl', () => {
+  const POPUP = 'https://windows.cloud.microsoft/webclient/static/2026.0.10051.3/popup.html';
+
+  it('detects the multi-monitor popup page', () => {
+    expect(isSessionPopupUrl(POPUP)).toBe(true);
+  });
+
+  it('is not an AVD session URL itself, but would match the AVD pattern (hence checked first)', () => {
+    expect(isAvdUrl(POPUP)).toBe(true);
+  });
+
+  it('rejects other static assets and nested paths', () => {
+    expect(isSessionPopupUrl('https://windows.cloud.microsoft/webclient/static/2026.0.1/main.js')).toBe(false);
+    expect(isSessionPopupUrl('https://windows.cloud.microsoft/webclient/static/2026.0.1/x/popup.html')).toBe(false);
+  });
+
+  it('rejects normal session URLs', () => {
+    expect(isSessionPopupUrl('https://windows.cloud.microsoft/webclient/avd/abc/def')).toBe(false);
+  });
+
+  it('rejects a lookalike hostname and a spoofed path in the query', () => {
+    expect(isSessionPopupUrl('https://windows.cloud.microsoft.evil.com/webclient/static/1/popup.html')).toBe(false);
+    expect(isSessionPopupUrl('https://evil.com/?u=https://windows.cloud.microsoft/webclient/static/1/popup.html')).toBe(false);
+  });
+
+  it('handles malformed input without throwing', () => {
+    expect(isSessionPopupUrl('not-a-url')).toBe(false);
+    expect(isSessionPopupUrl(undefined)).toBe(false);
+  });
+});
+
+describe('classifyWindowOpen: multi-monitor popup', () => {
+  it('routes popup.html to sessionPopup even with popup-shaped features and a small size', () => {
+    const features = 'popup=yes,resizable=yes,left=2112,top=108,width=1536,height=864';
+    expect(classifyWindowOpen('https://windows.cloud.microsoft/webclient/static/2026.0.10051.3/popup.html', features, 'new-window')).toBe('sessionPopup');
   });
 });

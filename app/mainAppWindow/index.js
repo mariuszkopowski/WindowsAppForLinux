@@ -8,6 +8,7 @@ const windowState = require('./windowState');
 const windowIcon = () => nativeImage.createFromPath(path.join(__dirname, '../../assets/icons/512x512.png'));
 const {
   classifyWindowOpen,
+  isSessionPopupUrl,
   parseUaVersions,
   clearAvdSessionState,
   permissionAllowed,
@@ -37,8 +38,50 @@ function authPopupOptions(parentWin) {
   };
 }
 
+// Options for the multi-monitor popup window. Deliberately *not* modal and
+// without `parent`: it lives on another display and must not be stacked over,
+// or minimised with, the session window. It stays attached to its opener
+// through the 'allow' action, which is what lets the session render into it.
+function sessionPopupOptions() {
+  return {
+    autoHideMenuBar: true,
+    backgroundColor: '#000000',
+    icon: windowIcon(),
+    webPreferences: {
+      partition: config.sessionPartition,
+      preload: path.join(__dirname, '../browser/preload.js'),
+      contextIsolation: false,
+      sandbox: false,
+      nodeIntegration: false,
+      webSecurity: true,
+      spellcheck: false,
+    },
+  };
+}
+
+function trackSessionPopup(parentWin) {
+  parentWin.webContents.on('did-create-window', (child, details) => {
+    if (!isSessionPopupUrl(details && details.url)) return;
+    // A popup may not open further windows of its own.
+    child.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    child.webContents.on('will-prevent-unload', (event) => event.preventDefault());
+    child.webContents.on('enter-html-full-screen', () => {
+      if (!child.isFullScreen()) child.setFullScreen(true);
+    });
+    child.webContents.on('leave-html-full-screen', () => {
+      if (child.isFullScreen()) child.setFullScreen(false);
+    });
+    // Without `parent`, Electron won't close it with the session window.
+    const closeWithParent = () => { if (!child.isDestroyed()) child.close(); };
+    parentWin.once('closed', closeWithParent);
+    child.once('closed', () => parentWin.removeListener('closed', closeWithParent));
+  });
+}
+
 function trackAuthPopup(wc) {
-  wc.on('did-create-window', (child) => {
+  wc.on('did-create-window', (child, details) => {
+    // Multi-monitor popups are handled by trackSessionPopup(), not auth popups.
+    if (details && isSessionPopupUrl(details.url)) return;
     const id = child.webContents.id;
     authPopupIds.add(id);
     child.on('closed', () => authPopupIds.delete(id));
@@ -52,6 +95,10 @@ function handleWindowOpen(parentWin, { url, features, disposition }) {
     case 'avd':
       createAvdWindow(url);
       return { action: 'deny' };
+    case 'sessionPopup':
+      // Only a live session window may open one; the portal itself has no use for it.
+      if (!avdWindows.has(parentWin)) return { action: 'deny' };
+      return { action: 'allow', overrideBrowserWindowOptions: sessionPopupOptions() };
     case 'authPopup':
       return { action: 'allow', overrideBrowserWindowOptions: authPopupOptions(parentWin) };
     case 'external':
@@ -108,6 +155,7 @@ function createAvdWindow(url) {
   win.webContents.setWindowOpenHandler(params => handleWindowOpen(win, params));
 
   trackAuthPopup(win.webContents);
+  trackSessionPopup(win);
   win.webContents.on('will-prevent-unload', (event) => event.preventDefault());
   win.webContents.on('enter-html-full-screen', () => {
     if (!win.isFullScreen()) win.setFullScreen(true);

@@ -79,7 +79,8 @@ The Settings window covers `cloudEnvironment`, the connection URL (only editable
 These are limitations of the Windows App **web client** itself (windows.cloud.microsoft), not something this wrapper can fix:
 
 - **Webcam redirection is unreliable.** The app grants the `camera` permission automatically, but whether a camera actually shows up inside a remote session depends on Microsoft's web client support, which is still incomplete — it works more reliably in the native (non-web) Windows App. This isn't a bug in this wrapper; there's no code-level fix available on our side.
-- No multi-monitor support, no RDP Shortpath (UDP), no screen-capture protection — all native-client-only features.
+- No RDP Shortpath (UDP) and no screen-capture protection — native-client-only features.
+- **Multiple displays works, with caveats.** Turn on *Multiple displays* in the connect dialog ("In Session Settings"). The web client then opens one extra window per additional display (the wrapper allows it as a child of the session window); move it to the other monitor if it doesn't open there. It depends on the web client's internal `popup.html` page and on the `window-management` permission, so a future Microsoft change could break it. Tested on KDE Plasma (Wayland session, app running under XWayland) with two monitors.
 
 See [docs/PLAN.md](docs/PLAN.md) for the full comparison against the native client.
 

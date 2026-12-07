@@ -31,6 +31,21 @@ function isAvdUrl(url) {
   }
 }
 
+// The multi-monitor ("Multiple displays") popup the web client opens from a
+// session window: /webclient/static/<build>/popup.html. It must stay a *child*
+// of the session window (same browsing context group / window.opener) because
+// the session renders into it — opening it as an independent window leaves it
+// black. Matched before isAvdUrl(), whose /webclient/<x>/... pattern would
+// otherwise swallow it.
+function isSessionPopupUrl(url) {
+  try {
+    const { hostname, pathname } = new URL(url);
+    return hostname === 'windows.cloud.microsoft' && /^\/webclient\/static\/[^/]+\/popup\.html$/.test(pathname);
+  } catch {
+    return false;
+  }
+}
+
 function isSafeExternalUrl(url) {
   try {
     const { protocol } = new URL(url);
@@ -57,8 +72,9 @@ function isLikelyAuthPopup(features, disposition) {
 // used to each inline a slightly-drifted copy of this logic, which is how the
 // isAuthUrl() check went missing from the AVD window's handler.
 //
-// Returns one of: 'avd' | 'authPopup' | 'external' | 'deny'.
+// Returns one of: 'avd' | 'sessionPopup' | 'authPopup' | 'external' | 'deny'.
 function classifyWindowOpen(url, features, disposition) {
+  if (isSessionPopupUrl(url)) return 'sessionPopup';
   if (isAvdUrl(url)) return 'avd';
 
   const isBlank = !url || url === 'about:blank' || url === 'about:blank#blocked';
@@ -102,6 +118,9 @@ const ALLOWED_PERMISSIONS = [
   'camera', 'microphone', 'notifications', 'media',
   'display-capture', 'clipboard-read', 'clipboard-sanitized-write',
   'fullscreen', 'keyboardLock', 'pointerLock',
+  // Window Management API (getScreenDetails): lets the web client enumerate
+  // displays and place session windows on them for multi-monitor sessions.
+  'window-management',
 ];
 
 function permissionAllowed(permission) {
@@ -150,6 +169,7 @@ function createAboutBlankInterceptor(openExternal, isExempt = () => false) {
 module.exports = {
   isAuthUrl,
   isAvdUrl,
+  isSessionPopupUrl,
   isSafeExternalUrl,
   isLikelyAuthPopup,
   classifyWindowOpen,

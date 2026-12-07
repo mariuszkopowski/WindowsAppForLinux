@@ -112,6 +112,29 @@ they hold the portal's first-run flags and SSO state on the same shared origin.
 When other session windows are already open, nothing is cleared (it would
 corrupt their state).
 
+### Multi-monitor session popups
+
+With *Multiple displays* enabled, the web client calls
+`window.open('/webclient/static/<build>/popup.html', ..., 'popup=yes,left=…,top=…,width=…,height=…')`
+from the session window, once per extra display, and renders the remote
+display into that popup. Two things are required:
+
+- The `window-management` permission must be granted (`ALLOWED_PERMISSIONS`),
+  otherwise the web client never tries to open the popup.
+- The popup must stay a **child of the session window** (`action: 'allow'`).
+  `isAvdUrl()` also matches `/webclient/static/…/popup.html`, so
+  `classifyWindowOpen()` checks `isSessionPopupUrl()` first and returns
+  `sessionPopup`; opening it as an independent session window instead leaves
+  every extra window black and makes the web client retry.
+
+`handleWindowOpen()` only allows a `sessionPopup` when the opener is a live
+session window. The popup is non-modal and has no `parent` (it lives on another
+display), cannot open further windows, mirrors HTML fullscreen like a session
+window, and is closed together with its session (`trackSessionPopup()`).
+`trackAuthPopup()` ignores it so it is not exempted from the `about:blank`
+interceptor. Found by logging `window.open` and permission requests while
+connecting; re-do that if Microsoft changes the popup URL.
+
 ## Chromium flags & GPU strategy (app/index.js, before app.ready)
 
 | Environment | Behaviour |
@@ -137,5 +160,6 @@ restart (no live reload of session/UA).
 ## Known limitations
 
 Web-client limitations (no wrapper-side fix): unreliable webcam redirection,
-no multi-monitor, no RDP Shortpath (UDP), no screen-capture protection.
+no RDP Shortpath (UDP), no screen-capture protection. Multi-monitor works via
+the session popup described above, with the caveats listed there.
 See the comparison table in [PLAN#known-limitations-web-client-vs-native-client](PLAN#known-limitations-web-client-vs-native-client.md).
