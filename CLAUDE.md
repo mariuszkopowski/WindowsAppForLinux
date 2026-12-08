@@ -38,7 +38,7 @@ app/
 │   └── index.js               # merges: config.json file → CLI args → defaults (yargs)
 ├── mainAppWindow/
 │   ├── index.js               # main BrowserWindow + per-session AVD BrowserWindows, session setup, windowOpenHandler
-│   ├── helpers.js             # pure logic: URL classification, UA parsing, permission policy, about:blank interceptor — unit-tested
+│   ├── helpers.js             # pure logic: URL classification, UA parsing, permission policy — unit-tested
 │   └── windowState.js         # persists/restores main window size+position+maximized to ~/.config/windows-app-for-linux/window-state.json
 ├── menus/
 │   └── appMenu.js             # application menu + keyboard shortcuts (Ctrl+, / Ctrl+Q / Ctrl+R / F11 / zoom / back-forward / devtools)

@@ -1,7 +1,7 @@
 # Architecture — windows-app-for-linux
 
 ## Overview
-Technical reference describing how the Electron wrapper is assembled: process/module structure, window model, the mandatory two-layer User-Agent spoof, session/security model, the about:blank SSO interceptor, the GPU/Chromium-flag strategy, and crash recovery.
+Technical reference describing how the Electron wrapper is assembled: process/module structure, window model, the mandatory two-layer User-Agent spoof, session/security model, the GPU/Chromium-flag strategy, and crash recovery.
 
 Technical reference for how the wrapper is put together. For the roadmap and
 phase breakdown see [PLAN](PLAN.md); for per-task acceptance criteria see
@@ -23,7 +23,7 @@ Electron Main Process
 │   ├── index.js                  main BrowserWindow + AVD session windows,
 │   │                             session setup, windowOpenHandler routing
 │   ├── helpers.js                pure logic: URL classification, UA parsing,
-│   │                             permission policy, about:blank interceptor
+│   │                             permission policy
 │   └── windowState.js            persists window size/position/maximized
 ├── app/menus/appMenu.js          application menu + keyboard shortcuts
 ├── app/tray/index.js             system tray: show portal, jump to sessions, quit
@@ -55,7 +55,7 @@ Electron Main Process
 
 For every `window.open` / target=_blank the handler decides, in order:
 
-1. `about:blank` (and `#blocked`) → deny (see the about:blank interceptor below)
+1. `about:blank` (and `#blocked`) → auth popup if `isLikelyAuthPopup()` (MSAL opens a blank popup first, then navigates it), otherwise deny
 2. `isAvdUrl()` → new AVD session window, deny the default popup
 3. `isAuthUrl()` (Microsoft login domains) **or** `isLikelyAuthPopup()`
    (popup disposition / small window-features heuristic — catches federated
@@ -95,13 +95,6 @@ keeps all layers in sync — there is no second hardcoded copy.
   clipboard read/sanitized-write); everything else is denied.
 - `Content-Security-Policy-Report-Only` response headers are stripped
   (they break parts of the SSO flow).
-
-### about:blank interceptor
-
-The portal's SSO flow opens `about:blank` and then navigates it to an external
-URL. A stateful `onBeforeRequest` interceptor cancels the `about:blank` load
-and, when the *next* main-frame https request arrives, cancels it in-app and
-hands the URL to the system browser instead.
 
 ### AVD session state clearing
 

@@ -41,7 +41,7 @@ npm test
 Suites cover: Chromium flag building (Wayland/NVIDIA matrix), config merging
 (file → CLI → defaults), windowOpenHandler routing (auth/AVD/external),
 session setup (UA + Client Hints headers, CSP stripping, permissions),
-the about:blank SSO interceptor, and render-process crash recovery.
+and render-process crash recovery.
 
 Acceptance criteria and manual test scripts for each task live in
 [TASKS](TASKS.md).

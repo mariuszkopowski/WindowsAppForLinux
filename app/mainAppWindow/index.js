@@ -13,13 +13,9 @@ const {
   permissionAllowed,
   stripCspReportOnly,
   handleRenderProcessGone,
-  createAboutBlankInterceptor,
 } = require('./helpers');
 
 const avdWindows = new Set();
-// webContents ids of auth popups we opened; their about:blank -> IdP
-// navigation must not be intercepted (see createAboutBlankInterceptor).
-const authPopupIds = new Set();
 
 function authPopupOptions(parentWin) {
   return {
@@ -35,14 +31,6 @@ function authPopupOptions(parentWin) {
       nodeIntegration: false,
     },
   };
-}
-
-function trackAuthPopup(wc) {
-  wc.on('did-create-window', (child) => {
-    const id = child.webContents.id;
-    authPopupIds.add(id);
-    child.on('closed', () => authPopupIds.delete(id));
-  });
 }
 
 // Shared by the main window and every AVD session window — see
@@ -107,7 +95,6 @@ function createAvdWindow(url) {
 
   win.webContents.setWindowOpenHandler(params => handleWindowOpen(win, params));
 
-  trackAuthPopup(win.webContents);
   win.webContents.on('will-prevent-unload', (event) => event.preventDefault());
   win.webContents.on('enter-html-full-screen', () => {
     if (!win.isFullScreen()) win.setFullScreen(true);
@@ -173,12 +160,6 @@ async function createMainWindow() {
     callback({ responseHeaders: stripCspReportOnly(details.responseHeaders) });
   });
 
-  const aboutBlankHandler = createAboutBlankInterceptor(
-    url => shell.openExternal(url),
-    details => authPopupIds.has(details.webContentsId),
-  );
-  appSession.webRequest.onBeforeRequest(aboutBlankHandler);
-
   const savedState = windowState.load(config.window);
 
   mainWindow = new BrowserWindow({
@@ -199,7 +180,6 @@ async function createMainWindow() {
   });
 
   mainWindow.webContents.setWindowOpenHandler(params => handleWindowOpen(mainWindow, params));
-  trackAuthPopup(mainWindow.webContents);
 
   createTray(() => mainWindow, () => [...avdWindows]);
 

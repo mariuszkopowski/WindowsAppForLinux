@@ -119,34 +119,6 @@ function handleRenderProcessGone(details, reload) {
   if (details.reason !== 'clean-exit') reload();
 }
 
-// `isExempt(details)` lets requests from our own auth popups through, so their
-// about:blank -> IdP navigation isn't punted to the system browser.
-function createAboutBlankInterceptor(openExternal, isExempt = () => false) {
-  let count = 0;
-  function handler(details, callback) {
-    const { url, resourceType } = details;
-    if (isExempt(details)) {
-      callback({});
-      return;
-    }
-    if (url === 'about:blank') {
-      count++;
-      callback({ cancel: true });
-      return;
-    }
-    if (count > 0 && resourceType === 'mainFrame' && url.startsWith('https://')) {
-      count = 0;
-      openExternal(url);
-      callback({ cancel: true });
-      return;
-    }
-    count = 0;
-    callback({});
-  }
-  handler.getCount = () => count;
-  return handler;
-}
-
 module.exports = {
   isAuthUrl,
   isAvdUrl,
@@ -158,5 +130,4 @@ module.exports = {
   permissionAllowed,
   stripCspReportOnly,
   handleRenderProcessGone,
-  createAboutBlankInterceptor,
 };
