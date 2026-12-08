@@ -11,6 +11,12 @@ module.exports = {
   userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0',
   // Persistent partition — session survives restarts; clear via "Quit and clear session" in tray
   sessionPartition: 'persist:windows-app',
+  // GPU path: 'auto' (detect which GPU Chromium renders on), 'nvidia' (force
+  // the NVIDIA workaround: XWayland + software compositing) or 'default'.
+  gpuProfile: 'auto',
+  // DRM render node for Chromium (/dev/dri/renderD* or a symlink to one);
+  // null = Chromium's default.
+  gpuRenderNode: null,
   window: {
     width: 1280,
     height: 800,

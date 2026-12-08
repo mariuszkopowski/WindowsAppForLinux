@@ -175,3 +175,34 @@ describe('saveConfig', () => {
     expect(cfg.url).toBe('https://rdweb.wvd.microsoft.us/arm/webclient/index.html');
   });
 });
+
+describe('loadConfig GPU settings', () => {
+  const noFile = '/nonexistent/path/config.json';
+  let tmpFile = null;
+  afterEach(() => { if (tmpFile) { try { fs.unlinkSync(tmpFile); } catch { /* ignore */ } tmpFile = null; } });
+  function withFile(obj) {
+    tmpFile = path.join(os.tmpdir(), `waf-test-gpu-${Date.now()}.json`);
+    fs.writeFileSync(tmpFile, JSON.stringify(obj));
+    return tmpFile;
+  }
+
+  it('defaults to auto detection and no render node', () => {
+    const cfg = loadConfig({ configPath: noFile, argv: [], env: {} });
+    expect(cfg.gpuProfile).toBe('auto');
+    expect(cfg.gpuRenderNode).toBeNull();
+  });
+
+  it('takes CLI over environment over config.json', () => {
+    const file = withFile({ gpuProfile: 'nvidia', gpuRenderNode: '/dev/dri/renderD130' });
+    expect(loadConfig({ configPath: file, argv: [], env: {} })).toMatchObject({ gpuProfile: 'nvidia', gpuRenderNode: '/dev/dri/renderD130' });
+    const env = { WINDOWS_APP_GPU_PROFILE: 'default', WINDOWS_APP_RENDER_NODE: '/dev/dri/renderD129' };
+    expect(loadConfig({ configPath: file, argv: [], env })).toMatchObject({ gpuProfile: 'default', gpuRenderNode: '/dev/dri/renderD129' });
+    const argv = ['node', 'app', '--gpu-profile', 'auto', '--gpu-render-node', '/dev/dri/renderD128'];
+    expect(loadConfig({ configPath: file, argv, env })).toMatchObject({ gpuProfile: 'auto', gpuRenderNode: '/dev/dri/renderD128' });
+  });
+
+  it('ignores an unknown profile', () => {
+    const cfg = loadConfig({ configPath: noFile, argv: ['node', 'app', '--gpu-profile', 'bogus'], env: { WINDOWS_APP_GPU_PROFILE: 'nvidia' } });
+    expect(cfg.gpuProfile).toBe('nvidia');
+  });
+});

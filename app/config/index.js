@@ -2,6 +2,7 @@ const path = require('path');
 const fs = require('fs');
 const { parseArgs } = require('util');
 const defaults = require('./options');
+const { GPU_PROFILES } = require('../gpuProfile');
 
 const DEFAULT_CONFIG_PATH = path.join(
   process.env.XDG_CONFIG_HOME || path.join(require('os').homedir(), '.config'),
@@ -22,7 +23,7 @@ function defaultArgv() {
   return isPackagedElectron ? [process.argv[0], '', ...process.argv.slice(1)] : process.argv;
 }
 
-function loadConfig({ configPath = DEFAULT_CONFIG_PATH, argv = defaultArgv() } = {}) {
+function loadConfig({ configPath = DEFAULT_CONFIG_PATH, argv = defaultArgv(), env = process.env } = {}) {
   const fileConfig = (() => {
     try { return JSON.parse(fs.readFileSync(configPath, 'utf8')); }
     catch { return {}; }
@@ -35,6 +36,8 @@ function loadConfig({ configPath = DEFAULT_CONFIG_PATH, argv = defaultArgv() } =
       url: { type: 'string' },
       'user-agent': { type: 'string' },
       'cloud-environment': { type: 'string' },
+      'gpu-profile': { type: 'string' },
+      'gpu-render-node': { type: 'string' },
       'smoke-test': { type: 'boolean', default: false },
     },
     strict: false,
@@ -42,6 +45,12 @@ function loadConfig({ configPath = DEFAULT_CONFIG_PATH, argv = defaultArgv() } =
   });
   // An unknown --cloud-environment preset is ignored rather than aborting startup.
   if (!Object.hasOwn(defaults.cloudEnvironments, args['cloud-environment'])) delete args['cloud-environment'];
+
+  // GPU settings: CLI > environment > config.json > default. An unknown
+  // profile falls through to the next source.
+  const gpuProfile = [args['gpu-profile'], env.WINDOWS_APP_GPU_PROFILE, fileConfig.gpuProfile]
+    .find(v => GPU_PROFILES.includes(v)) || defaults.gpuProfile;
+  const gpuRenderNode = args['gpu-render-node'] || env.WINDOWS_APP_RENDER_NODE || fileConfig.gpuRenderNode || defaults.gpuRenderNode;
 
   const cloudEnvironment = args['cloud-environment'] || fileConfig.cloudEnvironment;
   const envUrl = cloudEnvironment && defaults.cloudEnvironments[cloudEnvironment];
@@ -52,6 +61,8 @@ function loadConfig({ configPath = DEFAULT_CONFIG_PATH, argv = defaultArgv() } =
     ...fileConfig,
     ...(args.url && { url: args.url }),
     ...(args['user-agent'] && { userAgent: args['user-agent'] }),
+    gpuProfile,
+    gpuRenderNode,
     // CLI-only — not persisted to/read from config.json, always reflects this run's flag.
     smokeTest: Boolean(args['smoke-test']),
     window: {

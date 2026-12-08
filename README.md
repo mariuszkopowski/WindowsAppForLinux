@@ -10,7 +10,7 @@ This is not affiliated with or endorsed by Microsoft.
 - Edge-on-Windows user-agent spoofing (HTTP header + JS Client Hints) so Conditional Access / Intune MAM checks pass
 - System tray integration — show the portal, jump to any open session, quit (with or without clearing the session)
 - Federated sign-in (ADFS, Okta, Ping, …) stays in-app instead of falling back to your system browser
-- Hardware video decode (VAAPI on Intel/AMD) for the RDP graphics stream
+- Hardware video decode (VA-API on Intel/AMD) for the RDP graphics stream. H.264 decode needs a Mesa build with the H.264 VA-API profile; on Fedora that's `mesa-va-drivers-freeworld` from RPM Fusion (stock Fedora Mesa decodes VP9/AV1 only)
 - Wayland and X11 support
 - Settings window for switching cloud environment (Commercial / GCC High / DoD), default window size, and clearing cookies/cache
 - Distributed as AppImage, Flatpak, and Snap
@@ -59,6 +59,8 @@ No in-app URL bar — configuration lives in `~/.config/windows-app-for-linux/co
 | `url` | `--url` | Explicit connection URL; overrides `cloudEnvironment` when set |
 | `userAgent` | `--user-agent` | Override the spoofed user-agent string |
 | `window.width` / `window.height` | — | Default window size |
+| `gpuProfile` | `--gpu-profile` | `auto` (default): use the NVIDIA workaround (XWayland + software compositing) only when Chromium renders on an NVIDIA GPU; `nvidia`: always; `default`: never. Also `WINDOWS_APP_GPU_PROFILE` |
+| `gpuRenderNode` | `--gpu-render-node` | DRM render node for Chromium (`/dev/dri/renderD*` or a symlink to one), e.g. to pick a GPU on a hybrid laptop. Also `WINDOWS_APP_RENDER_NODE` |
 
 The Settings window covers `cloudEnvironment`, the connection URL (only editable when the environment is set to Custom), window size, and a "Clear Cookies and Cache" button. Most changes take effect after restarting the app.
 
