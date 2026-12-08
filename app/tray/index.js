@@ -6,6 +6,13 @@ let tray = null;
 let _getMainWindow = null;
 let _getAvdWindows = null;
 
+function showWindow(win) {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
 function createTray(getMainWindow, getAvdWindows) {
   _getMainWindow = getMainWindow;
   _getAvdWindows = getAvdWindows;
@@ -16,11 +23,8 @@ function createTray(getMainWindow, getAvdWindows) {
   tray = new Tray(icon);
   tray.setToolTip('Windows App');
 
-  tray.on('click', () => {
-    const win = _getMainWindow();
-    if (!win) return;
-    win.isVisible() ? win.focus() : win.show();
-  });
+  // A minimized window still counts as visible, so always restore + show.
+  tray.on('click', () => showWindow(_getMainWindow()));
 
   rebuildMenu();
   return tray;
@@ -35,12 +39,7 @@ function rebuildMenu() {
   const template = [
     {
       label: t('tray.showPortal'),
-      click: () => {
-        if (!mainWindow) return;
-        if (mainWindow.isMinimized()) mainWindow.restore();
-        mainWindow.show();
-        mainWindow.focus();
-      },
+      click: () => showWindow(mainWindow),
     },
     { type: 'separator' },
     {
@@ -60,11 +59,7 @@ function rebuildMenu() {
       const title = win.getTitle() || t('tray.avdSession');
       template.push({
         label: `  ${title}`,
-        click: () => {
-          if (win.isMinimized()) win.restore();
-          win.show();
-          win.focus();
-        },
+        click: () => showWindow(win),
       });
     }
   }
@@ -78,8 +73,13 @@ function rebuildMenu() {
     label: t('tray.quitAndClear'),
     click: async () => {
       const { clearSession } = require('../mainAppWindow');
-      await clearSession();
-      app.quit();
+      try {
+        await clearSession();
+      } catch (err) {
+        console.error('Clearing the session failed:', err);
+      } finally {
+        app.quit();
+      }
     },
   });
 
