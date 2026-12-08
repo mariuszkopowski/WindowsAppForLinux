@@ -12,7 +12,7 @@ const {
   clearAvdSessionState,
   permissionAllowed,
   stripCspReportOnly,
-  handleRenderProcessGone,
+  createCrashReloader,
   createAboutBlankInterceptor,
 } = require('./helpers');
 
@@ -42,6 +42,20 @@ function trackAuthPopup(wc) {
     const id = child.webContents.id;
     authPopupIds.add(id);
     child.on('closed', () => authPopupIds.delete(id));
+  });
+}
+
+// Reloads `win` with `url` after a renderer crash, with crash-loop protection.
+function reloadOnCrash(win, url, label) {
+  const shouldReload = createCrashReloader();
+  win.webContents.on('render-process-gone', (_event, details) => {
+    if (win.isDestroyed()) return;
+    if (shouldReload(details)) {
+      console.warn(`[${label}] renderer gone (${details.reason}), reloading`);
+      win.loadURL(url, { userAgent: config.userAgent });
+    } else if (details.reason !== 'clean-exit') {
+      console.error(`[${label}] renderer keeps crashing (${details.reason}); not reloading again`);
+    }
   });
 }
 
@@ -106,6 +120,7 @@ function createAvdWindow(url) {
   });
 
   win.webContents.setWindowOpenHandler(params => handleWindowOpen(win, params));
+  reloadOnCrash(win, url, 'avd');
 
   trackAuthPopup(win.webContents);
   win.webContents.on('will-prevent-unload', (event) => event.preventDefault());
@@ -199,6 +214,7 @@ async function createMainWindow() {
   });
 
   mainWindow.webContents.setWindowOpenHandler(params => handleWindowOpen(mainWindow, params));
+  reloadOnCrash(mainWindow, config.url, 'portal');
   trackAuthPopup(mainWindow.webContents);
 
   createTray(() => mainWindow, () => [...avdWindows]);
@@ -215,9 +231,6 @@ async function createMainWindow() {
 
   mainWindow.loadURL(config.url, { userAgent: config.userAgent });
 
-  mainWindow.webContents.on('render-process-gone', (_event, details) => {
-    handleRenderProcessGone(details, () => mainWindow.loadURL(config.url, { userAgent: config.userAgent }));
-  });
 
   mainWindow.on('closed', () => {
     mainWindow = null;

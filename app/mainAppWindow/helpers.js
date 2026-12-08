@@ -115,8 +115,18 @@ function stripCspReportOnly(headers) {
   return result;
 }
 
-function handleRenderProcessGone(details, reload) {
-  if (details.reason !== 'clean-exit') reload();
+// Decides whether to reload a window whose renderer died. A clean exit is
+// left alone; otherwise reload, but give up after `maxCrashes` within
+// `windowMs` so a renderer that crashes on load (e.g. OOM) doesn't loop forever.
+function createCrashReloader({ maxCrashes = 3, windowMs = 60 * 1000, now = Date.now } = {}) {
+  let crashes = [];
+  return function shouldReload(details) {
+    if (!details || details.reason === 'clean-exit') return false;
+    const t = now();
+    crashes = crashes.filter(at => t - at < windowMs);
+    crashes.push(t);
+    return crashes.length <= maxCrashes;
+  };
 }
 
 // `isExempt(details)` lets requests from our own auth popups through, so their
@@ -157,6 +167,6 @@ module.exports = {
   clearAvdSessionState,
   permissionAllowed,
   stripCspReportOnly,
-  handleRenderProcessGone,
+  createCrashReloader,
   createAboutBlankInterceptor,
 };

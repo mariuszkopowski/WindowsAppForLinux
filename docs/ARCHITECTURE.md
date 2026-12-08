@@ -123,8 +123,10 @@ corrupt their state).
 
 ## Crash recovery
 
-`render-process-gone` on the main window reloads the portal unless the reason
-was `clean-exit`.
+`render-process-gone` on the main window reloads the portal, and on an AVD
+session window reloads that session's URL, unless the reason was `clean-exit`.
+Each window gives up after 3 crashes within a minute (`createCrashReloader()`),
+so a renderer that crashes on load doesn't reload forever.
 
 ## Configuration
 
