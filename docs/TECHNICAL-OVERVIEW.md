@@ -31,8 +31,9 @@ Many Microsoft-service tenants enforce restrictive conditional-access policies (
 
 To ensure optimal performance and support for the graphics standards required by the web AVD client, the application configures the following Chromium flags in the main process:
 - `SharedArrayBuffer` and `CrossOriginOpenerPolicy` — necessary for the WebAssembly RDP codec to work correctly.
-- `VaapiVideoDecoder` — forces hardware H.264 video decoding (for Intel/AMD cards), which drastically reduces CPU load during desktop streaming.
-- Support for the native **Wayland** protocol (via Ozone) and **PipeWire** screen capture (activated automatically when the `WAYLAND_DISPLAY` variable is detected), except on NVIDIA-card configurations, where the application forces X11 to avoid proprietary-driver problems (`EGL_BAD_MATCH`).
+- `AcceleratedVideoDecodeLinuxGL` + `AcceleratedVideoDecodeLinuxZeroCopyGL` — VA-API hardware video decoding (Intel/AMD), which drastically reduces CPU load during desktop streaming.
+- These are appended once and merged with any `--enable-features` already on the command line (Chromium keeps only one value per switch).
+- Electron uses native **Wayland** by itself when `WAYLAND_DISPLAY` is set, and PipeWire screen capture is Chromium's default; on NVIDIA-card configurations the application forces X11 to avoid proprietary-driver problems (`EGL_BAD_MATCH`).
 
 For the Flatpak distribution, GPU hardware acceleration is disabled by default due to the sandbox and potential graphics-driver conflicts (the application then uses SwiftShader WebGL). The user can force GPU enablement by setting the environment variable `WINDOWS_APP_ENABLE_GPU=1`.
 

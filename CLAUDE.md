@@ -30,7 +30,7 @@ Both pipelines share the same shape: `pre-build-test` (Jest, every push) → `bu
 ```
 app/
 ├── index.js                   # main process entry; Chromium flags set here before app.ready; single-instance lock, lifecycle hooks
-├── chromiumFlags.js           # buildFeatureFlags() — pure helper (Wayland/NVIDIA matrix), unit-tested
+├── chromiumFlags.js           # buildSwitches() — pure helper (feature switches, appended once), unit-tested
 ├── i18n.js                    # load()/t() — reads app/locales/<locale>.json, falls back to en.json
 ├── locales/                   # en.json, pl.json — all user-facing strings
 ├── config/
@@ -64,11 +64,11 @@ Design rule: pure decision logic lives in helper modules (`mainAppWindow/helpers
 
 **`contextIsolation: false`** is required so the preload can patch the page's `navigator` directly. `webSecurity: true` must stay enabled — the AVD web client requires COOP/COEP headers for SharedArrayBuffer.
 
-**Chromium flags** set in `app/index.js` before `app.ready`, via `chromiumFlags.js`'s `buildFeatureFlags()`:
-- `VaapiVideoDecoder` — hardware H.264 decode for the RDP graphics stream; skipped on NVIDIA (unstable there)
+**Chromium flags** set in `app/index.js` before `app.ready`, via `chromiumFlags.js`'s `buildSwitches()`:
+- `AcceleratedVideoDecodeLinuxGL` + `AcceleratedVideoDecodeLinuxZeroCopyGL` — VA-API decode for the RDP graphics stream (Chromium 156 names; `VaapiVideoDecoder` is obsolete); skipped on NVIDIA (software compositing there) and when hardware acceleration is off
 - `SharedArrayBuffer` + `CrossOriginOpenerPolicy` — required by the RDP WebAssembly codec
-- `WebRTCPipeWireCapturer` — Wayland screen-sharing (conditional on `WAYLAND_DISPLAY`)
-- On native Wayland + NVIDIA: forces `ozone-platform=x11` instead (proprietary driver + native Wayland → `EGL_BAD_MATCH` GPU crashes)
+- Each switch is appended **once**, merged with any CLI value (`mergeList()`): Chromium keeps one value per switch, so a second `appendSwitch('enable-features', …)` replaces the first
+- No `ozone-platform` except on native Wayland + NVIDIA, which forces `ozone-platform=x11` (proprietary driver + native Wayland → `EGL_BAD_MATCH` GPU crashes); Electron picks native Wayland by itself
 - In Flatpak: hardware acceleration is **off by default** (sandbox GPU driver issues) with SwiftShader software WebGL; opt back in with `WINDOWS_APP_ENABLE_GPU=1`
 
 **AVD sessions open as separate `BrowserWindow`s, not tabs.** The entry panel is `/#/devices`. Clicking a machine navigates to `/webclient/<resourceType>/<resourceId...>` — `avd` for classic Azure Virtual Desktop host-pool sessions, `ent` for Windows 365 Enterprise Cloud PCs (other resource-type segments may exist; Microsoft doesn't publish the full list). `isAvdUrl()` in `helpers.js` matches any `/webclient/<segment>/<segment...>` path on the exact `windows.cloud.microsoft` host rather than enumerating known types — an unrecognized prefix here previously fell through to `shell.openExternal` and opened outside Electron (see the `fix/new-window-opening-outside-of-electron` history). `windowOpenHandler` routes matches to `createAvdWindow()` in `app/mainAppWindow/index.js`, which opens a dedicated window per session, tracked in a `Set` and listed in the tray. A tab-per-`WebContentsView` design (`tabManager.js` + a custom tab bar) was planned and speced in `docs/TASKS.md` (Phase 2) but never started — the multi-window approach shipped instead as a simpler working alternative. Don't assume the tab manager exists; revisit `docs/TASKS.md` only if multiple windows prove insufficient.

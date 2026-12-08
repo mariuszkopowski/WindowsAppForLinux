@@ -10,7 +10,7 @@ This is not affiliated with or endorsed by Microsoft.
 - Edge-on-Windows user-agent spoofing (HTTP header + JS Client Hints) so Conditional Access / Intune MAM checks pass
 - System tray integration — show the portal, jump to any open session, quit (with or without clearing the session)
 - Federated sign-in (ADFS, Okta, Ping, …) stays in-app instead of falling back to your system browser
-- Hardware video decode (VAAPI on Intel/AMD) for the RDP graphics stream
+- Hardware video decode (VA-API on Intel/AMD) for the RDP graphics stream. H.264 decode needs a Mesa build with the H.264 VA-API profile; on Fedora that's `mesa-va-drivers-freeworld` from RPM Fusion (stock Fedora Mesa decodes VP9/AV1 only)
 - Wayland and X11 support
 - Settings window for switching cloud environment (Commercial / GCC High / DoD), default window size, and clearing cookies/cache
 - Distributed as AppImage, Flatpak, and Snap
