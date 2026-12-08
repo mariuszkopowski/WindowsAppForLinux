@@ -21,6 +21,9 @@ const avdWindows = new Set();
 // navigation must not be intercepted (see createAboutBlankInterceptor).
 const authPopupIds = new Set();
 
+// Auth popups show third-party sign-in pages (Entra ID, federated IdPs) and
+// get no preload (the override replaces the parent's webPreferences), so they
+// run fully sandboxed. The HTTP UA and Client Hints still apply (session-wide).
 function authPopupOptions(parentWin) {
   return {
     modal: true,
@@ -30,11 +33,21 @@ function authPopupOptions(parentWin) {
     height: 700,
     webPreferences: {
       partition: config.sessionPartition,
-      contextIsolation: false,
-      sandbox: false,
+      sandbox: true,
+      contextIsolation: true,
       nodeIntegration: false,
     },
   };
+}
+
+// Popups opened from `wc` (and from those, recursively) get the same
+// window-open rules, so a target=_blank link inside a sign-in page goes to the
+// system browser instead of an unmanaged Electron window.
+function managePopups(wc) {
+  wc.on('did-create-window', (child) => {
+    child.webContents.setWindowOpenHandler(params => handleWindowOpen(child, params));
+    managePopups(child.webContents);
+  });
 }
 
 function trackAuthPopup(wc) {
@@ -106,6 +119,7 @@ function createAvdWindow(url) {
   });
 
   win.webContents.setWindowOpenHandler(params => handleWindowOpen(win, params));
+  managePopups(win.webContents);
 
   trackAuthPopup(win.webContents);
   win.webContents.on('will-prevent-unload', (event) => event.preventDefault());
@@ -199,6 +213,7 @@ async function createMainWindow() {
   });
 
   mainWindow.webContents.setWindowOpenHandler(params => handleWindowOpen(mainWindow, params));
+  managePopups(mainWindow.webContents);
   trackAuthPopup(mainWindow.webContents);
 
   createTray(() => mainWindow, () => [...avdWindows]);

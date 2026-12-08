@@ -47,7 +47,9 @@ Electron Main Process
   dedicated `BrowserWindow` per session (`createAvdWindow`). All session
   windows are tracked in a set, exposed in the tray menu, and destroyed on quit.
 - **Auth popups** (Entra ID and federated IdPs) open as modal children of the
-  requesting window, sharing the same session partition.
+  requesting window, sharing the same session partition. They run sandboxed
+  (`sandbox: true`, `contextIsolation: true`, no preload), and window-open
+  requests from them follow the same routing as their parent (`managePopups()`).
 - Closing the main window hides it (tray keeps the app alive); "Quit" from the
   tray/menu sets `forceClose` and actually exits.
 
