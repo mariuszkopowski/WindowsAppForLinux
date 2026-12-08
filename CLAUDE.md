@@ -33,6 +33,7 @@ app/
 ├── chromiumFlags.js           # buildFeatureFlags() — pure helper (Wayland/NVIDIA matrix), unit-tested
 ├── i18n.js                    # load()/t() — reads app/locales/<locale>.json, falls back to en.json
 ├── locales/                   # en.json, pl.json — all user-facing strings
+├── geolocation/geoclue.js     # GeoClue2 lookup (inline python3 + PyGObject) for the preload geolocation bridge
 ├── config/
 │   ├── options.js             # defaults (UA string, URLs, window size)
 │   └── index.js               # merges: config.json file → CLI args → defaults (yargs)
