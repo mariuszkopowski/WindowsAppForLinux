@@ -22,8 +22,8 @@
   "author": "mariuszkopowski",
   "license": "MIT",
   "devDependencies": {
-    "electron": "^45.4.1",
-    "electron-builder": "^26.18.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.1",
     "jest": "^30.5.2"
   },
   "build": {
@@ -89,6 +89,6 @@
     }
   },
   "allowScripts": {
-    "electron@45.4.1": true
+    "electron@45.6.1": true
   }
 }
