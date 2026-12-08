@@ -40,7 +40,7 @@
         "flatpak",
         "snap"
       ],
-      "category": "Network;Office",
+      "category": "Network;RemoteAccess",
       "icon": "assets/icons",
       "maintainer": "mariuszkopowski"
     },

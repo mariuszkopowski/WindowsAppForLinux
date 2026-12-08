@@ -6,4 +6,4 @@ Icon=${SNAP}/meta/gui/windows-app-for-linux.png
 Terminal=false
 Type=Application
 StartupWMClass=io.github.mariuszkopowski.WindowsAppForLinux
-Categories=Network;Office;
+Categories=Network;RemoteAccess;
