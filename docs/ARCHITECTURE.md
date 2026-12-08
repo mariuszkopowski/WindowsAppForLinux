@@ -83,6 +83,17 @@ keeps all layers in sync — there is no second hardcoded copy.
 
 ## Session & security
 
+**Geolocation.** Chromium's Linux network location provider needs a Google
+API key that Electron doesn't ship, so `preload.js` (`bridgeGeolocation()`)
+replaces `Geolocation.prototype.getCurrentPosition/watchPosition/clearWatch`
+with IPC `geolocation:get`. The main process answers from GeoClue2
+(`app/geolocation/geoclue.js`: one inline `python3 -I -c` PyGObject process,
+because GeoClue drops a client when its D-Bus connection closes), caching a fix
+for 10 minutes and a failure for 2. The `geolocation` permission and the IPC
+answer are given only to the app origins (configured URL and cloud-environment
+presets, `isAppOrigin()`), never to an IdP page. Without python3/PyGObject/
+GeoClue the page gets `POSITION_UNAVAILABLE`.
+
 - One persistent partition, `persist:windows-app`, shared by the main window,
   auth popups, and every AVD session window. Intentional: Entra ID cookies must
   be visible to all child windows.

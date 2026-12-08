@@ -12,6 +12,7 @@ This is not affiliated with or endorsed by Microsoft.
 - Federated sign-in (ADFS, Okta, Ping, …) stays in-app instead of falling back to your system browser
 - Hardware video decode (VAAPI on Intel/AMD) for the RDP graphics stream
 - Wayland and X11 support
+- Location for sessions from GeoClue2 (needs `python3`, PyGObject and `geoclue2` on the host; not available in the Flatpak/Snap sandboxes yet). Inside the session it also needs location redirection on the host pool (`redirectlocation:i:1`)
 - Settings window for switching cloud environment (Commercial / GCC High / DoD), default window size, and clearing cookies/cache
 - Distributed as AppImage, Flatpak, and Snap
 
@@ -79,6 +80,7 @@ The Settings window covers `cloudEnvironment`, the connection URL (only editable
 These are limitations of the Windows App **web client** itself (windows.cloud.microsoft), not something this wrapper can fix:
 
 - **Webcam redirection is unreliable.** The app grants the `camera` permission automatically, but whether a camera actually shows up inside a remote session depends on Microsoft's web client support, which is still incomplete — it works more reliably in the native (non-web) Windows App. This isn't a bug in this wrapper; there's no code-level fix available on our side.
+- Teams media optimization isn't supported in browser-based clients.
 - No multi-monitor support, no RDP Shortpath (UDP), no screen-capture protection — all native-client-only features.
 
 See [docs/PLAN.md](docs/PLAN.md) for the full comparison against the native client.

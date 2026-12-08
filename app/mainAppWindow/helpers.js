@@ -102,10 +102,42 @@ const ALLOWED_PERMISSIONS = [
   'camera', 'microphone', 'notifications', 'media',
   'display-capture', 'clipboard-read', 'clipboard-sanitized-write',
   'fullscreen', 'keyboardLock', 'pointerLock',
+  // Served from GeoClue via preload.js (location redirection into sessions);
+  // only for the app's own origins, see permissionAllowed().
+  'geolocation',
 ];
 
-function permissionAllowed(permission) {
-  return ALLOWED_PERMISSIONS.includes(permission);
+// Permissions that leak something sensitive and are granted only to the
+// Windows App origins themselves, never to an IdP or other page the window
+// ends up on.
+const APP_ORIGIN_ONLY = ['geolocation'];
+
+// https origins of the given URLs (portal URL, cloud-environment presets).
+function appOrigins(urls) {
+  const origins = new Set();
+  for (const url of urls) {
+    try {
+      const u = new URL(url);
+      if (u.protocol === 'https:') origins.add(u.origin);
+    } catch { /* skip */ }
+  }
+  return origins;
+}
+
+const DEFAULT_APP_ORIGINS = appOrigins(['https://windows.cloud.microsoft/']);
+
+function isAppOrigin(url, origins = DEFAULT_APP_ORIGINS) {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && origins.has(u.origin);
+  } catch {
+    return false;
+  }
+}
+
+function permissionAllowed(permission, requestingUrl, origins = DEFAULT_APP_ORIGINS) {
+  if (!ALLOWED_PERMISSIONS.includes(permission)) return false;
+  return !APP_ORIGIN_ONLY.includes(permission) || isAppOrigin(requestingUrl, origins);
 }
 
 function stripCspReportOnly(headers) {
@@ -155,6 +187,8 @@ module.exports = {
   classifyWindowOpen,
   parseUaVersions,
   clearAvdSessionState,
+  appOrigins,
+  isAppOrigin,
   permissionAllowed,
   stripCspReportOnly,
   handleRenderProcessGone,

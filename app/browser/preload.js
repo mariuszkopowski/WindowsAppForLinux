@@ -110,8 +110,65 @@ function spoofUserAgentData() {
 }
 
 // ---------------------------------------------------------------------------
+// navigator.geolocation -> GeoClue in the main process (geolocation:get).
+// Chromium's own Linux provider can't work in Electron (it needs a Google API
+// key). The methods are replaced on the prototype so
+// `navigator.geolocation instanceof Geolocation` still holds. The main process
+// answers only the Windows App origins; other pages get POSITION_UNAVAILABLE,
+// as they did from Chromium's provider.
+
+function bridgeGeolocation() {
+  try {
+    if (typeof Geolocation === 'undefined') return;
+    if (location.protocol !== 'https:') return;
+    const { ipcRenderer } = require('electron');
+    const CODES = { PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 };
+    const makeError = (code, message) => ({ code, message, ...CODES });
+    const withToJSON = (p) => ({
+      coords: { ...p.coords, toJSON: () => ({ ...p.coords }) },
+      timestamp: p.timestamp,
+      toJSON: () => ({ coords: { ...p.coords }, timestamp: p.timestamp }),
+    });
+
+    function lookup(options) {
+      const request = ipcRenderer.invoke('geolocation:get');
+      const timeout = options && Number.isFinite(options.timeout) ? options.timeout : null;
+      if (timeout === null) return request;
+      return Promise.race([
+        request,
+        new Promise((_, reject) => setTimeout(() => reject(makeError(CODES.TIMEOUT, 'Timeout expired')), timeout)),
+      ]);
+    }
+
+    function deliver(success, error, options) {
+      lookup(options).then(
+        p => success && success(withToJSON(p)),
+        e => error && error(e && e.code ? e : makeError(CODES.POSITION_UNAVAILABLE, 'Position unavailable')),
+      );
+    }
+
+    const watches = new Map();
+    let nextId = 1;
+    Geolocation.prototype.getCurrentPosition = function (success, error, options) {
+      deliver(success, error, options);
+    };
+    Geolocation.prototype.watchPosition = function (success, error, options) {
+      const id = nextId++;
+      deliver(success, error, options);
+      watches.set(id, setInterval(() => deliver(success, error, options), 60000));
+      return id;
+    };
+    Geolocation.prototype.clearWatch = function (id) {
+      clearInterval(watches.get(id));
+      watches.delete(id);
+    };
+  } catch { /* non-fatal */ }
+}
+
+// ---------------------------------------------------------------------------
 // Must run after the declarations above — spoofUserAgentData() reads BRANDS.
 
 spoofPlatform();
 spoofUserAgentData();
+bridgeGeolocation();
 skipFirstRunExperience();
