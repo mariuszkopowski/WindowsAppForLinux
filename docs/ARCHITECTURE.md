@@ -24,7 +24,7 @@ Electron Main Process
 │   │                             session setup, windowOpenHandler routing
 │   ├── helpers.js                pure logic: URL classification, UA parsing,
 │   │                             permission policy, about:blank interceptor
-│   └── windowState.js            persists window size/position/maximized
+│   └── windowState.js            persists main (size/position/maximized) and session window (size/maximized) state
 ├── app/menus/appMenu.js          application menu + keyboard shortcuts
 ├── app/tray/index.js             system tray: show portal, jump to sessions, quit
 ├── app/settings/

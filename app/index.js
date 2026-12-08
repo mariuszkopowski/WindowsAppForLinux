@@ -86,7 +86,9 @@ app.on('before-quit', () => {
   const { getMainWindow, getAvdWindows } = require('./mainAppWindow');
   const win = getMainWindow();
   if (win) win.forceClose = true;
+  const windowState = require('./mainAppWindow/windowState');
   for (const avdWin of getAvdWindows()) {
+    windowState.save(avdWin, 'avd'); // destroy() skips the window's 'close' handler
     avdWin.destroy();
   }
 });

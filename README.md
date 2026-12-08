@@ -59,6 +59,7 @@ No in-app URL bar — configuration lives in `~/.config/windows-app-for-linux/co
 | `url` | `--url` | Explicit connection URL; overrides `cloudEnvironment` when set |
 | `userAgent` | `--user-agent` | Override the spoofed user-agent string |
 | `window.width` / `window.height` | — | Default window size |
+| `sessionWindow` | — | How session windows open: `remember` (default; last session window size and maximized state), `maximized`, or `fullscreen` |
 
 The Settings window covers `cloudEnvironment`, the connection URL (only editable when the environment is set to Custom), window size, and a "Clear Cookies and Cache" button. Most changes take effect after restarting the app.
 

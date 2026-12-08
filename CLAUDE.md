@@ -39,7 +39,7 @@ app/
 ├── mainAppWindow/
 │   ├── index.js               # main BrowserWindow + per-session AVD BrowserWindows, session setup, windowOpenHandler
 │   ├── helpers.js             # pure logic: URL classification, UA parsing, permission policy, about:blank interceptor — unit-tested
-│   └── windowState.js         # persists/restores main window size+position+maximized to ~/.config/windows-app-for-linux/window-state.json
+│   └── windowState.js         # persists/restores window state to ~/.config/windows-app-for-linux/window-state.json: main (size+position+maximized), avd (size+maximized; config sessionWindow)
 ├── menus/
 │   └── appMenu.js             # application menu + keyboard shortcuts (Ctrl+, / Ctrl+Q / Ctrl+R / F11 / zoom / back-forward / devtools)
 ├── tray/

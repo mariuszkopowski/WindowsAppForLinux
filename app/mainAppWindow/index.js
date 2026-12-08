@@ -85,9 +85,14 @@ async function clearAuthState(appSession) {
 }
 
 function createAvdWindow(url) {
+  const start = windowState.sessionStartup(
+    config.sessionWindow,
+    windowState.load({ width: config.window.width, height: config.window.height }, 'avd'),
+  );
   const win = new BrowserWindow({
-    width: config.window.width,
-    height: config.window.height,
+    width: start.width,
+    height: start.height,
+    fullscreen: start.fullscreen,
     minWidth: config.window.minWidth,
     minHeight: config.window.minHeight,
     title: 'Windows App — Session',
@@ -104,6 +109,9 @@ function createAvdWindow(url) {
       spellcheck: false,
     },
   });
+
+  if (start.maximize) win.maximize();
+  win.on('close', () => windowState.save(win, 'avd'));
 
   win.webContents.setWindowOpenHandler(params => handleWindowOpen(win, params));
 
