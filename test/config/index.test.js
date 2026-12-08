@@ -56,6 +56,19 @@ describe('loadConfig', () => {
     expect(cfg.userAgent).toBe('TestUA/1.0');
   });
 
+  it.each(['null', '[]', '"x"', '42'])('ignores a config file whose JSON is not an object (%s)', (json) => {
+    tmpFile = path.join(os.tmpdir(), `waf-test-nonobj-${Date.now()}.json`);
+    fs.writeFileSync(tmpFile, json);
+    const cfg = loadConfig({ configPath: tmpFile });
+    expect(cfg.url).toBe('https://windows.cloud.microsoft/#/devices');
+    expect(cfg.window.width).toBe(1280);
+  });
+
+  it('ignores a non-object window entry', () => {
+    const file = writeTmpConfig({ window: 'big' });
+    expect(loadConfig({ configPath: file }).window.width).toBe(1280);
+  });
+
   it('ignores malformed JSON in config file', () => {
     tmpFile = path.join(os.tmpdir(), `waf-test-bad-${Date.now()}.json`);
     fs.writeFileSync(tmpFile, '{ not valid json }');
@@ -142,6 +155,12 @@ describe('saveConfig', () => {
     tmpFile = path.join(os.tmpdir(), `waf-test-save-${Date.now()}-${Math.random()}.json`);
     return tmpFile;
   }
+
+  it('replaces a config file whose JSON is not an object', () => {
+    const file = tmpPath();
+    fs.writeFileSync(file, '[1,2]');
+    expect(saveConfig({ cloudEnvironment: 'dod' }, { configPath: file })).toEqual({ cloudEnvironment: 'dod' });
+  });
 
   it('creates the config file with the given updates when none exists', () => {
     const file = tmpPath();

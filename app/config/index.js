@@ -22,11 +22,17 @@ function defaultArgv() {
   return isPackagedElectron ? [process.argv[0], '', ...process.argv.slice(1)] : process.argv;
 }
 
+// config.json contents; {} when missing, broken, or valid JSON that isn't an
+// object (null, [], "x"), so a bad file never crashes startup.
+function readConfigFile(configPath) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch { return {}; }
+}
+
 function loadConfig({ configPath = DEFAULT_CONFIG_PATH, argv = defaultArgv() } = {}) {
-  const fileConfig = (() => {
-    try { return JSON.parse(fs.readFileSync(configPath, 'utf8')); }
-    catch { return {}; }
-  })();
+  const fileConfig = readConfigFile(configPath);
 
   // strict:false — Chromium/Electron flags (--ozone-platform, ...) share this argv and must be ignored.
   const { values: args } = parseArgs({
@@ -56,16 +62,13 @@ function loadConfig({ configPath = DEFAULT_CONFIG_PATH, argv = defaultArgv() } =
     smokeTest: Boolean(args['smoke-test']),
     window: {
       ...defaults.window,
-      ...(fileConfig.window || {}),
+      ...(fileConfig.window && typeof fileConfig.window === 'object' ? fileConfig.window : {}),
     },
   };
 }
 
 function saveConfig(updates, { configPath = DEFAULT_CONFIG_PATH } = {}) {
-  const existing = (() => {
-    try { return JSON.parse(fs.readFileSync(configPath, 'utf8')); }
-    catch { return {}; }
-  })();
+  const existing = readConfigFile(configPath);
 
   const merged = { ...existing, ...updates };
   for (const [key, value] of Object.entries(updates)) {
