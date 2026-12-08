@@ -89,6 +89,63 @@ function parseUaVersions(userAgent) {
   };
 }
 
+// Windows 11 on x64, as Edge reports it.
+const UA_PLATFORM = 'Windows';
+const UA_PLATFORM_VERSION = '15.0.0';
+const UA_ARCHITECTURE = 'x86';
+const UA_BITNESS = '64';
+
+// Brand list in Edge's order, from parseUaVersions() output; `full` gives
+// full versions (fullVersionList / sec-ch-ua-full-version-list). Shared by the
+// Client Hints headers and navigator.userAgentData (preload.js).
+function uaBrands({ edge, chrome }, { full = false } = {}) {
+  const v = major => (full ? `${major}.0.0.0` : major);
+  return [
+    { brand: 'Microsoft Edge', version: v(edge) },
+    { brand: 'Chromium', version: v(chrome) },
+    { brand: 'Not_A Brand', version: v('99') },
+  ];
+}
+
+const brandHeader = list => list.map(b => `"${b.brand}";v="${b.version}"`).join(', ');
+
+// Values for every sec-ch-ua-* request header (lower-case names). `always`
+// is set on every request: the low-entropy hints, plus platform-version, so
+// Windows 11 is visible without Accept-CH. `onRequest` replaces a header only
+// when Chromium sends it because a server asked for it (Accept-CH).
+function clientHintHeaders(versions) {
+  return {
+    always: {
+      'sec-ch-ua': brandHeader(uaBrands(versions)),
+      'sec-ch-ua-mobile': '?0',
+      'sec-ch-ua-platform': `"${UA_PLATFORM}"`,
+      'sec-ch-ua-platform-version': `"${UA_PLATFORM_VERSION}"`,
+    },
+    onRequest: {
+      'sec-ch-ua-full-version-list': brandHeader(uaBrands(versions, { full: true })),
+      'sec-ch-ua-full-version': `"${versions.edge}.0.0.0"`,
+      'sec-ch-ua-arch': `"${UA_ARCHITECTURE}"`,
+      'sec-ch-ua-bitness': `"${UA_BITNESS}"`,
+      'sec-ch-ua-wow64': '?0',
+      'sec-ch-ua-model': '""',
+    },
+  };
+}
+
+// Overrides the browser-identifying request headers with clientHintHeaders()
+// values: `always` hints on every request; `onRequest` ones only replace a
+// header Chromium already sends, so no unrequested hints are added. Header
+// names are matched case-insensitively.
+function spoofClientHints(requestHeaders, hints) {
+  const headers = {};
+  for (const [name, value] of Object.entries(requestHeaders || {})) {
+    const lower = name.toLowerCase();
+    if (lower in hints.always) continue;
+    headers[name] = lower in hints.onRequest ? hints.onRequest[lower] : value;
+  }
+  return { ...headers, ...hints.always };
+}
+
 // Clears stale RDP session state (fixes a grey screen on reconnect) without
 // touching localStorage — the portal's first-run flags (see preload.js) and
 // cookies (SSO) live there and must survive across AVD sessions.
@@ -154,6 +211,13 @@ module.exports = {
   isLikelyAuthPopup,
   classifyWindowOpen,
   parseUaVersions,
+  UA_PLATFORM,
+  UA_PLATFORM_VERSION,
+  UA_ARCHITECTURE,
+  UA_BITNESS,
+  uaBrands,
+  clientHintHeaders,
+  spoofClientHints,
   clearAvdSessionState,
   permissionAllowed,
   stripCspReportOnly,

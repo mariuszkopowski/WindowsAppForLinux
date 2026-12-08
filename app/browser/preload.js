@@ -1,6 +1,6 @@
 // Runs in renderer context (contextIsolation: false) before page scripts
 
-const { parseUaVersions } = require('../mainAppWindow/helpers');
+const UA = require('../mainAppWindow/helpers');
 
 function skipFirstRunExperience() {
   try {
@@ -38,12 +38,10 @@ function skipFirstRunExperience() {
 // Derived from the actual (possibly user-configured) UA string rather than a
 // hardcoded version, so a UA changed via Settings doesn't drift out of sync
 // with the Client Hints this preload reports.
-const { edge: EDGE_VERSION, chrome: CHROME_VERSION } = parseUaVersions(navigator.userAgent);
-const BRANDS = [
-  { brand: 'Microsoft Edge', version: EDGE_VERSION },
-  { brand: 'Chromium', version: CHROME_VERSION },
-  { brand: 'Not_A Brand', version: '99' },
-];
+// Brands and platform values are the ones the Client Hints headers use
+// (helpers.js), so JS and HTTP report the same browser.
+const VERSIONS = UA.parseUaVersions(navigator.userAgent);
+const BRANDS = UA.uaBrands(VERSIONS);
 
 function spoofPlatform() {
   try {
@@ -70,28 +68,26 @@ function spoofUserAgentData() {
     const spoofed = {
       brands: BRANDS,
       mobile: false,
-      platform: 'Windows',
+      platform: UA.UA_PLATFORM,
       getHighEntropyValues: async (hints) => {
         let base = {};
         try { base = await original.getHighEntropyValues(hints); } catch { /* ok */ }
         return {
           ...base,
-          ...(hints.includes('platform') && { platform: 'Windows' }),
-          ...(hints.includes('platformVersion') && { platformVersion: '15.0.0' }),
-          ...(hints.includes('architecture') && { architecture: 'x86' }),
-          ...(hints.includes('bitness') && { bitness: '64' }),
+          // Low-entropy values are always part of the result, as in Chromium.
+          brands: BRANDS,
+          mobile: false,
+          platform: UA.UA_PLATFORM,
+          ...(hints.includes('platformVersion') && { platformVersion: UA.UA_PLATFORM_VERSION }),
+          ...(hints.includes('architecture') && { architecture: UA.UA_ARCHITECTURE }),
+          ...(hints.includes('bitness') && { bitness: UA.UA_BITNESS }),
           ...(hints.includes('wow64') && { wow64: false }),
-          ...(hints.includes('uaFullVersion') && { uaFullVersion: `${EDGE_VERSION}.0.0.0` }),
-          ...(hints.includes('fullVersionList') && {
-            fullVersionList: [
-              { brand: 'Microsoft Edge', version: `${EDGE_VERSION}.0.0.0` },
-              { brand: 'Chromium', version: `${CHROME_VERSION}.0.0.0` },
-              { brand: 'Not_A Brand', version: '99.0.0.0' },
-            ],
-          }),
+          ...(hints.includes('model') && { model: '' }),
+          ...(hints.includes('uaFullVersion') && { uaFullVersion: `${VERSIONS.edge}.0.0.0` }),
+          ...(hints.includes('fullVersionList') && { fullVersionList: UA.uaBrands(VERSIONS, { full: true }) }),
         };
       },
-      toJSON: () => ({ brands: BRANDS, mobile: false, platform: 'Windows' }),
+      toJSON: () => ({ brands: BRANDS, mobile: false, platform: UA.UA_PLATFORM }),
     };
 
     // Try instance first — takes priority over prototype without needing reconfigurability

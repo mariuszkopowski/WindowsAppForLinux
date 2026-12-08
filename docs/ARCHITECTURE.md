@@ -70,9 +70,12 @@ Windows. The spoof has three layers that must stay consistent:
 
 1. **HTTP**: `session.setUserAgent()` + `loadURL({ userAgent })`.
 2. **Client Hints request headers**: Chromium generates `sec-ch-ua*`
-   independently of `setUserAgent()`, so `onBeforeSendHeaders` rewrites
-   `sec-ch-ua`, `sec-ch-ua-platform`, `sec-ch-ua-mobile`,
-   `sec-ch-ua-platform-version` on every request.
+   independently of `setUserAgent()`, so `onBeforeSendHeaders`
+   (`spoofClientHints()`) sets `sec-ch-ua`, `sec-ch-ua-platform`,
+   `sec-ch-ua-mobile`, `sec-ch-ua-platform-version` on every request, and
+   replaces the high-entropy hints a server requested via Accept-CH
+   (`full-version-list`, `full-version`, `arch`, `bitness`, `wow64`, `model`).
+   Values come from `clientHintHeaders()`, the same source preload.js uses.
 3. **JavaScript**: `app/browser/preload.js` patches
    `Navigator.prototype.platform` ("Win32") and `navigator.userAgentData`
    (brands, platform, `getHighEntropyValues()`).
