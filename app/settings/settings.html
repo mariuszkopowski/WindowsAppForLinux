@@ -147,6 +147,7 @@
   <script>
     let strings = {};
     let cloudEnvironments = {};
+    let defaultUserAgent = '';
 
     function t(key) {
       return strings[key] ?? key;
@@ -195,6 +196,7 @@
       const state = await window.settingsAPI.get();
       strings = state.strings;
       cloudEnvironments = state.cloudEnvironments;
+      defaultUserAgent = state.defaultUserAgent;
 
       applyStrings();
       populateEnvironmentOptions();
@@ -203,7 +205,9 @@
       document.getElementById('connectionUrl').value = state.url;
       document.getElementById('width').value = state.window.width;
       document.getElementById('height').value = state.window.height;
-      document.getElementById('userAgent').value = state.userAgent;
+      // Shown empty when it's the default, so Save doesn't turn it into an override.
+      document.getElementById('userAgent').value = state.userAgent === defaultUserAgent ? '' : state.userAgent;
+      document.getElementById('userAgent').placeholder = defaultUserAgent;
       updateUrlField();
 
       document.getElementById('cloudEnvironment').addEventListener('change', updateUrlField);
@@ -222,7 +226,8 @@
         cloudEnvironment: env,
         url: isCustom ? document.getElementById('connectionUrl').value.trim() : undefined,
         window: { width, height },
-        userAgent: userAgent || undefined,
+        // Empty or default UA -> no override, so the UA keeps tracking the bundled Chromium.
+        userAgent: userAgent && userAgent !== defaultUserAgent ? userAgent : undefined,
       });
 
       document.getElementById('status').textContent = t('settings.restartNotice');

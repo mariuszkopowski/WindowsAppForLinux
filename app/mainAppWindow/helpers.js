@@ -1,3 +1,5 @@
+const { engineMajor } = require('../config/userAgent');
+
 const AUTH_DOMAINS = [
   'login.microsoftonline.com',
   'login.live.com',
@@ -84,8 +86,8 @@ function parseUaVersions(userAgent) {
   const edgeMatch = /Edg\/(\d+)/.exec(userAgent || '');
   const chromeMatch = /Chrome\/(\d+)/.exec(userAgent || '');
   return {
-    edge: edgeMatch ? edgeMatch[1] : '143',
-    chrome: chromeMatch ? chromeMatch[1] : '143',
+    edge: edgeMatch ? edgeMatch[1] : engineMajor(),
+    chrome: chromeMatch ? chromeMatch[1] : engineMajor(),
   };
 }
 

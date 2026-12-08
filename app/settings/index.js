@@ -1,6 +1,7 @@
 const { BrowserWindow, ipcMain, nativeImage } = require('electron');
 const path = require('path');
 const { loadConfig, saveConfig } = require('../config');
+const defaults = require('../config/options');
 const { t } = require('../i18n');
 
 const STRING_KEYS = [
@@ -40,11 +41,14 @@ function registerHandlers() {
   handlersRegistered = true;
 
   ipcMain.handle('settings:get', () => {
-    const config = loadConfig();
+    // config.json + defaults only: this run's --url / --user-agent must not be
+    // shown, or the next Save would persist a one-off CLI override.
+    const config = loadConfig({ argv: [] });
     return {
       cloudEnvironment: config.cloudEnvironment || 'commercial',
       url: config.url,
       userAgent: config.userAgent,
+      defaultUserAgent: defaults.userAgent,
       cloudEnvironments: config.cloudEnvironments,
       window: config.window,
       strings: collectStrings(),

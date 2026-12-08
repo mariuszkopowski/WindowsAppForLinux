@@ -1,3 +1,4 @@
+const { FALLBACK_MAJOR } = require('../../app/config/userAgent');
 const { permissionAllowed, stripCspReportOnly, clearAvdSessionState, parseUaVersions } = require('../../app/mainAppWindow/helpers');
 
 describe('permissionAllowed', () => {
@@ -79,13 +80,13 @@ describe('parseUaVersions', () => {
     expect(parseUaVersions(ua)).toEqual({ edge: '121', chrome: '120' });
   });
 
-  it('falls back to 143 when the UA has no Edg/ token', () => {
+  it('falls back to the engine major when the UA has no Edg/ token', () => {
     const ua = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36';
-    expect(parseUaVersions(ua)).toEqual({ edge: '143', chrome: '143' });
+    expect(parseUaVersions(ua)).toEqual({ edge: FALLBACK_MAJOR, chrome: '143' });
   });
 
   it('handles empty/undefined input without throwing', () => {
     expect(() => parseUaVersions(undefined)).not.toThrow();
-    expect(parseUaVersions('')).toEqual({ edge: '143', chrome: '143' });
+    expect(parseUaVersions('')).toEqual({ edge: FALLBACK_MAJOR, chrome: FALLBACK_MAJOR });
   });
 });

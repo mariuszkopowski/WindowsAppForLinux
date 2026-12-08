@@ -2,6 +2,7 @@ const path = require('path');
 const fs = require('fs');
 const { parseArgs } = require('util');
 const defaults = require('./options');
+const { isStaleBuiltinUserAgent } = require('./userAgent');
 
 const DEFAULT_CONFIG_PATH = path.join(
   process.env.XDG_CONFIG_HOME || path.join(require('os').homedir(), '.config'),
@@ -27,6 +28,8 @@ function loadConfig({ configPath = DEFAULT_CONFIG_PATH, argv = defaultArgv() } =
     try { return JSON.parse(fs.readFileSync(configPath, 'utf8')); }
     catch { return {}; }
   })();
+  // Old Settings saved the then-default UA; let the UA track the engine again.
+  if (isStaleBuiltinUserAgent(fileConfig.userAgent)) delete fileConfig.userAgent;
 
   // strict:false — Chromium/Electron flags (--ozone-platform, ...) share this argv and must be ignored.
   const { values: args } = parseArgs({

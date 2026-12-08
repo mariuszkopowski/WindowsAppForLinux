@@ -57,7 +57,7 @@ Design rule: pure decision logic lives in helper modules (`mainAppWindow/helpers
 ## Critical design decisions
 
 **User-Agent spoof is mandatory.** Conditional Access / Intune MAM policies on many tenants require Edge on Windows. The spoof is two-layered:
-1. `session.setUserAgent()` + `loadURL({userAgent})` — HTTP header level
+1. `session.setUserAgent()` + `loadURL({userAgent})` — HTTP header level. The default UA's Edge/Chrome version follows the bundled Chromium (`config/userAgent.js`); don't hard-code a version.
 2. `preload.js` patches `Navigator.prototype.platform` and `navigator.userAgentData` — JS level (Client Hints)
 
 **Session partition `persist:windows-app` is shared** across all windows (main + auth popups + AVD sessions). This is intentional — Entra ID auth cookies must be visible to all child windows.

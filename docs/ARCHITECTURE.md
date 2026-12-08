@@ -81,6 +81,13 @@ The Edge/Chromium major versions used in layers 2–3 are **derived from the
 configured UA string** (`parseUaVersions()`), so a user-edited UA in Settings
 keeps all layers in sync — there is no second hardcoded copy.
 
+The default UA's version follows the bundled Chromium
+(`app/config/userAgent.js`: `engineMajor()` from `process.versions.chrome`),
+so the claimed browser is never older than the engine. Settings only persists
+a UA that differs from the default, and `loadConfig()` drops a saved UA that is
+exactly the built-in template with an older version
+(`isStaleBuiltinUserAgent()`), which older Settings versions wrote on every Save.
+
 ## Session & security
 
 - One persistent partition, `persist:windows-app`, shared by the main window,

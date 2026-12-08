@@ -32,6 +32,20 @@ describe('loadConfig', () => {
     expect(cfg.url).toBe('https://windows.cloud.microsoft/#/devices');
   });
 
+  it('drops a stale built-in UA saved by the old Settings window', () => {
+    const { edgeWindowsUserAgent } = require('../../app/config/userAgent');
+    const file = writeTmpConfig({ userAgent: edgeWindowsUserAgent('143') });
+    const cfg = loadConfig({ configPath: file, argv: [] });
+    expect(cfg.userAgent).toBe(edgeWindowsUserAgent());
+  });
+
+  it('with argv [] (Settings) ignores this run\'s CLI overrides', () => {
+    const file = writeTmpConfig({ userAgent: 'file-ua' });
+    const cfg = loadConfig({ configPath: file, argv: [] });
+    expect(cfg.userAgent).toBe('file-ua');
+    expect(cfg.url).toBe('https://windows.cloud.microsoft/#/devices');
+  });
+
   it('merges window config deeply — preserves unset defaults', () => {
     const file = writeTmpConfig({ window: { width: 1920 } });
     const cfg = loadConfig({ configPath: file });
