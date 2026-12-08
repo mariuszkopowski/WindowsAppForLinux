@@ -17,6 +17,8 @@ const {
 } = require('./helpers');
 
 const avdWindows = new Set();
+// In-flight clear of stale RDP state (see createAvdWindow); null when idle.
+let avdClear = null;
 // webContents ids of auth popups we opened; their about:blank -> IdP
 // navigation must not be intercepted (see createAboutBlankInterceptor).
 const authPopupIds = new Set();
@@ -85,6 +87,16 @@ async function clearAuthState(appSession) {
 }
 
 function createAvdWindow(url) {
+  // Opening a session that already has a window focuses it instead of starting
+  // a second connection to the same session.
+  const existing = [...avdWindows].find(w => w.avdUrl === url);
+  if (existing) {
+    if (existing.isMinimized()) existing.restore();
+    existing.show();
+    existing.focus();
+    return existing;
+  }
+
   const win = new BrowserWindow({
     width: config.window.width,
     height: config.window.height,
@@ -105,6 +117,7 @@ function createAvdWindow(url) {
     },
   });
 
+  win.avdUrl = url;
   win.webContents.setWindowOpenHandler(params => handleWindowOpen(win, params));
 
   trackAuthPopup(win.webContents);
@@ -131,14 +144,17 @@ function createAvdWindow(url) {
 
   // Only clear stale RDP state when this is the sole AVD window — with other
   // sessions open, clearing session-wide storage would corrupt their state too.
+  // A window opened while a clear is still running waits for it, so the clear
+  // can't wipe its freshly loaded state.
   if (avdWindows.size === 1) {
-    const avdSession = session.fromPartition(config.sessionPartition);
-    clearAvdSessionState(avdSession).finally(() => {
-      win.loadURL(url, { userAgent: config.userAgent });
-    });
-  } else {
-    win.loadURL(url, { userAgent: config.userAgent });
+    avdClear = clearAvdSessionState(session.fromPartition(config.sessionPartition))
+      .catch(err => console.warn('[avd] clearing session state failed:', err.message))
+      .finally(() => { avdClear = null; });
   }
+  Promise.resolve(avdClear).then(() => {
+    // The window may have been closed while the clear was running.
+    if (!win.isDestroyed()) win.loadURL(url, { userAgent: config.userAgent });
+  });
 
   return win;
 }
