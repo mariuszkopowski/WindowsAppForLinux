@@ -98,6 +98,23 @@ async function clearAvdSessionState(appSession) {
   });
 }
 
+// webPreferences for portal and AVD session windows. AVD windows must not be
+// background-throttled: a minimized or covered session would otherwise get
+// 1 s timers / paused rAF, stalling RDP keep-alives and audio and forcing a
+// reconnect on restore. The portal keeps the default (saves CPU in the tray).
+function contentWebPreferences({ partition, preload, isSession }) {
+  return {
+    partition,
+    preload,
+    contextIsolation: false,
+    sandbox: false,
+    nodeIntegration: false,
+    webSecurity: true,
+    spellcheck: false,
+    ...(isSession && { backgroundThrottling: false }),
+  };
+}
+
 const ALLOWED_PERMISSIONS = [
   'camera', 'microphone', 'notifications', 'media',
   'display-capture', 'clipboard-read', 'clipboard-sanitized-write',
@@ -155,6 +172,7 @@ module.exports = {
   classifyWindowOpen,
   parseUaVersions,
   clearAvdSessionState,
+  contentWebPreferences,
   permissionAllowed,
   stripCspReportOnly,
   handleRenderProcessGone,

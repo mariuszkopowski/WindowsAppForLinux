@@ -1,4 +1,4 @@
-const { permissionAllowed, stripCspReportOnly, clearAvdSessionState, parseUaVersions } = require('../../app/mainAppWindow/helpers');
+const { contentWebPreferences, permissionAllowed, stripCspReportOnly, clearAvdSessionState, parseUaVersions } = require('../../app/mainAppWindow/helpers');
 
 describe('permissionAllowed', () => {
   const granted = ['camera', 'microphone', 'notifications', 'media', 'display-capture', 'clipboard-read', 'clipboard-sanitized-write', 'fullscreen', 'keyboardLock', 'pointerLock'];
@@ -87,5 +87,23 @@ describe('parseUaVersions', () => {
   it('handles empty/undefined input without throwing', () => {
     expect(() => parseUaVersions(undefined)).not.toThrow();
     expect(parseUaVersions('')).toEqual({ edge: '143', chrome: '143' });
+  });
+});
+
+describe('contentWebPreferences', () => {
+  const base = { partition: 'persist:windows-app', preload: '/p.js' };
+
+  it('disables background throttling for AVD session windows only', () => {
+    expect(contentWebPreferences({ ...base, isSession: true }).backgroundThrottling).toBe(false);
+    expect(contentWebPreferences({ ...base, isSession: false })).not.toHaveProperty('backgroundThrottling');
+  });
+
+  it('keeps the security-relevant settings the UA spoof and COOP/COEP rely on', () => {
+    for (const isSession of [true, false]) {
+      expect(contentWebPreferences({ ...base, isSession })).toMatchObject({
+        partition: 'persist:windows-app', preload: '/p.js',
+        contextIsolation: false, sandbox: false, nodeIntegration: false, webSecurity: true,
+      });
+    }
   });
 });

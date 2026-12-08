@@ -10,6 +10,7 @@ const {
   classifyWindowOpen,
   parseUaVersions,
   clearAvdSessionState,
+  contentWebPreferences,
   permissionAllowed,
   stripCspReportOnly,
   handleRenderProcessGone,
@@ -94,15 +95,11 @@ function createAvdWindow(url) {
     icon: windowIcon(),
     backgroundColor: '#000000',
     autoHideMenuBar: true,
-    webPreferences: {
+    webPreferences: contentWebPreferences({
       partition: config.sessionPartition,
       preload: path.join(__dirname, '../browser/preload.js'),
-      contextIsolation: false,
-      sandbox: false,
-      nodeIntegration: false,
-      webSecurity: true,
-      spellcheck: false,
-    },
+      isSession: true,
+    }),
   });
 
   win.webContents.setWindowOpenHandler(params => handleWindowOpen(win, params));
@@ -187,15 +184,11 @@ async function createMainWindow() {
     icon: windowIcon(),
     backgroundColor: '#1a1a2e',
     autoHideMenuBar: true,
-    webPreferences: {
+    webPreferences: contentWebPreferences({
       partition: config.sessionPartition,
       preload: path.join(__dirname, '../browser/preload.js'),
-      contextIsolation: false,
-      sandbox: false,
-      nodeIntegration: false,
-      webSecurity: true,
-      spellcheck: false,
-    },
+      isSession: false,
+    }),
   });
 
   mainWindow.webContents.setWindowOpenHandler(params => handleWindowOpen(mainWindow, params));
