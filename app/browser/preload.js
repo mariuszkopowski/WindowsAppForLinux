@@ -4,7 +4,9 @@ const { parseUaVersions } = require('../mainAppWindow/helpers');
 
 function skipFirstRunExperience() {
   try {
-    if (!location.hostname.includes('windows.cloud.microsoft')) return;
+    // Exactly the portal origin: these localStorage keys are its own, and a
+    // lookalike host (windows.cloud.microsoft.example) must not get them.
+    if (location.protocol !== 'https:' || location.hostname !== 'windows.cloud.microsoft') return;
 
     // redux-persist serializes Redux state values as JSON strings within the object.
     // "false" here is a string (Redux state value), not a boolean.

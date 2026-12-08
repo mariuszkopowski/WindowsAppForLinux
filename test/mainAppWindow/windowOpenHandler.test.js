@@ -21,6 +21,12 @@ describe('isAuthUrl', () => {
     expect(isAuthUrl('https://aadcdn.msftauth.net/resource.js')).toBe(true);
   });
 
+  it('matches whole domain labels only', () => {
+    expect(isAuthUrl('https://eu.login.microsoftonline.com/x')).toBe(true);
+    expect(isAuthUrl('https://xlogin.live.com/')).toBe(false);
+    expect(isAuthUrl('https://evilaadcdn.msftauth.net/')).toBe(false);
+  });
+
   it('rejects windows.cloud.microsoft', () => {
     expect(isAuthUrl('https://windows.cloud.microsoft/#/devices')).toBe(false);
   });

@@ -8,7 +8,9 @@ const AUTH_DOMAINS = [
 
 function isAuthUrl(url) {
   try {
-    return AUTH_DOMAINS.some(d => new URL(url).hostname.endsWith(d));
+    // Whole domain labels only: "xlogin.live.com" is not "login.live.com".
+    const { hostname } = new URL(url);
+    return AUTH_DOMAINS.some(d => hostname === d || hostname.endsWith(`.${d}`));
   } catch {
     return false;
   }
