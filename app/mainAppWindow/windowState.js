@@ -21,8 +21,10 @@ function load(defaults) {
 
 function save(win) {
   if (win.isMinimized() || win.isFullScreen()) return;
-  const [x, y] = win.getPosition();
-  const [width, height] = win.getSize();
+  // Normal (un-maximized) bounds: getPosition()/getSize() of a maximized
+  // window would store the maximized size, so un-maximizing after a restart
+  // would restore to full-screen dimensions.
+  const { x, y, width, height } = win.getNormalBounds();
   const isMaximized = win.isMaximized();
   try {
     fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
